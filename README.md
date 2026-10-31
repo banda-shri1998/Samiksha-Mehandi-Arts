@@ -16,6 +16,16 @@ bun dev
 
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 
+## Contact form email
+
+The contact form sends enquiries through Resend's Node.js SDK. Copy `.env.example` to `.env.local` and set:
+
+- `RESEND_API_KEY` to a Resend API key
+- `RESEND_FROM_EMAIL` to a sender address on a domain verified in Resend
+- `CONTACT_EMAIL_TO` to the fixed inbox that should receive enquiries
+
+The visitor's email address is used as the reply-to; it is not used as the recipient. Restart the development server after changing environment variables. Keep these values server-side; do not prefix them with `NEXT_PUBLIC_`.
+
 You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
