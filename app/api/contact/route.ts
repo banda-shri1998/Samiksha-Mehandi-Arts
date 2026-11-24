@@ -1,11 +1,12 @@
 import { NextResponse } from "next/server";
-import { Resend } from "resend";
 
 export const runtime = "nodejs";
 
 type ContactSubmission = {
   name?: unknown;
   email?: unknown;
+  phone?: unknown;
+  preferredContact?: unknown;
   message?: unknown;
 };
 
@@ -13,20 +14,24 @@ function isValidEmail(email: string) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 }
 
-function escapeHtml(value: string) {
-  return value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#039;");
-}
-
 export async function POST(request: Request) {
   let parsedBody: unknown;
 
   try {
-    parsedBody = await request.json();
+    const contentType = request.headers.get("content-type") ?? "";
+    if (contentType.includes("application/json")) {
+      parsedBody = await request.json();
+    } else if (
+      contentType.includes("application/x-www-form-urlencoded") ||
+      contentType.includes("multipart/form-data")
+    ) {
+      parsedBody = Object.fromEntries(await request.formData());
+    } else {
+      return NextResponse.json(
+        { error: "Please submit a valid enquiry." },
+        { status: 400 },
+      );
+    }
   } catch {
     return NextResponse.json(
       { error: "Please submit a valid enquiry." },
@@ -48,68 +53,140 @@ export async function POST(request: Request) {
   const body = parsedBody as ContactSubmission;
   const name = typeof body.name === "string" ? body.name.trim() : "";
   const email = typeof body.email === "string" ? body.email.trim() : "";
+  const phone = typeof body.phone === "string" ? body.phone.trim() : "";
+  const preferredContact =
+    typeof body.preferredContact === "string"
+      ? body.preferredContact.trim()
+      : "";
   const message = typeof body.message === "string" ? body.message.trim() : "";
+  const phoneDigits = phone.replace(/\D/g, "");
+  const contactMethodIsValid = ["WhatsApp", "Phone call", "Email"].includes(
+    preferredContact,
+  );
+  const phoneIsRequired = preferredContact !== "Email";
+  const phoneIsValid =
+    phone.length <= 25 &&
+    (phone
+      ? phoneDigits.length >= 7 && phoneDigits.length <= 15
+      : !phoneIsRequired);
 
   if (
     !name ||
     name.length > 100 ||
     !isValidEmail(email) ||
     email.length > 254 ||
+    !phoneIsValid ||
+    !contactMethodIsValid ||
     !message ||
     message.length > 5000
   ) {
     return NextResponse.json(
-      { error: "Please enter a valid name, email, and message (up to 5,000 characters)." },
+      {
+        error:
+          "Check your name, email, phone number, preferred contact method, and event details, then try again.",
+      },
       { status: 400 },
     );
   }
 
-  const apiKey = process.env.RESEND_API_KEY;
-  const from = process.env.RESEND_FROM_EMAIL;
-  const to = process.env.CONTACT_EMAIL_TO;
+  const apiKey = process.env.BREVO_API_KEY;
+  const fromEmail = process.env.BREVO_FROM_EMAIL;
+  const fromName = process.env.BREVO_FROM_NAME || "Samiksha Mehandi Arts";
+  const toEmail = process.env.CONTACT_EMAIL_TO;
 
-  if (!apiKey || !from || !to) {
-    console.error(
-      "Contact email is not configured. Set RESEND_API_KEY, RESEND_FROM_EMAIL, and CONTACT_EMAIL_TO.",
-    );
+  if (!apiKey || !fromEmail || !toEmail) {
     return NextResponse.json(
-      { error: "Enquiries are temporarily unavailable. Please contact us on WhatsApp." },
+      {
+        error:
+          "Enquiries are temporarily unavailable. Please contact us on WhatsApp.",
+      },
       { status: 503 },
     );
   }
 
   try {
-    const resend = new Resend(apiKey);
-    const { data, error } = await resend.emails.send({
-      from,
-      to,
-      replyTo: email,
-      subject: "New website enquiry",
-      text: `Name: ${name}\nEmail: ${email}\n\nEvent details:\n${message}`,
-      html: `<h2>New website enquiry</h2><p><strong>Name:</strong> ${escapeHtml(name)}</p><p><strong>Email:</strong> ${escapeHtml(email)}</p><p><strong>Event details:</strong></p><p>${escapeHtml(message).replace(/\n/g, "<br>")}</p>`,
+    const templateId = Number(process.env.BREVO_TEMPLATE_ID);
+    const inquiryResponse = await fetch("https://api.brevo.com/v3/smtp/email", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "api-key": apiKey,
+        accept: "application/json",
+      },
+      body: JSON.stringify({
+        sender: { name: fromName, email: fromEmail },
+        to: [{ email: toEmail }],
+        replyTo: { email, name },
+        subject: `New contact enquiry from Website: ${name}`,
+        textContent: `New contact enquiry from the website\n\nName: ${name}\nEmail: ${email}\nPhone: ${phone || "Not provided"}\nPreferred contact: ${preferredContact}\n\nEvent details:\n${message}`,
+      }),
     });
 
-    if (error) {
-      console.error("Resend rejected the contact enquiry:", error);
+    if (!inquiryResponse.ok) {
+      const details = await inquiryResponse.text();
+      console.error(
+        "Brevo rejected the contact enquiry:",
+        inquiryResponse.status,
+        details,
+      );
       return NextResponse.json(
         { error: "We could not send your enquiry. Please try WhatsApp instead." },
         { status: 502 },
       );
     }
 
-    if (!data?.id) {
-      console.error("Resend accepted the request without returning an email ID.");
+    const inquiryResult = (await inquiryResponse.json()) as { messageId?: string };
+    if (!inquiryResult.messageId) {
+      console.error("Brevo accepted the enquiry without returning a message ID.");
       return NextResponse.json(
         { error: "We could not confirm delivery. Please try WhatsApp instead." },
         { status: 502 },
       );
     }
 
-    return NextResponse.json({ message: "Thanks! Your enquiry has been sent." });
+    const confirmationBody = Number.isInteger(templateId) && templateId > 0
+      ? {
+          sender: { name: fromName, email: fromEmail },
+          to: [{ email, name }],
+          replyTo: { email: toEmail, name: fromName },
+          templateId,
+          params: { name },
+        }
+      : {
+          sender: { name: fromName, email: fromEmail },
+          to: [{ email, name }],
+          replyTo: { email: toEmail, name: fromName },
+          subject: "We received your enquiry — Samiksha Mehandi Arts",
+          textContent: `Hi ${name},\n\nThanks for contacting Samiksha Mehandi Arts. We received your enquiry and will follow up using your preferred contact method: ${preferredContact}.\n\nRegards,\n${fromName}`,
+        };
+
+    try {
+      const confirmationResponse = await fetch("https://api.brevo.com/v3/smtp/email", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "api-key": apiKey,
+          accept: "application/json",
+        },
+        body: JSON.stringify(confirmationBody),
+      });
+      if (!confirmationResponse.ok) {
+        console.error("Brevo could not send the visitor confirmation:", confirmationResponse.status, await confirmationResponse.text());
+      }
+    } catch (confirmationError) {
+      console.error("Failed to send the visitor confirmation:", confirmationError);
+    }
+
+    return NextResponse.json({
+      message:
+        "Thanks! Your enquiry has been sent. We will get back to you soon.",
+    });
   } catch (error) {
-    console.error("Failed to send contact enquiry through Resend:", error);
+    console.error("Failed to send contact enquiry through Brevo:", error);
     return NextResponse.json(
-      { error: "We could not send your enquiry. Please try WhatsApp instead." },
+      {
+        error: "We could not send your enquiry. Please try WhatsApp instead.",
+      },
       { status: 502 },
     );
   }

@@ -12,6 +12,77 @@ body {
   color: #1f1a17;
 }
 
+.site-shell {
+  --site-bg: #f9f3ee;
+  --site-surface: #ffffff;
+  --site-card: #fffaf7;
+  --site-heading: #1c1917;
+  --site-copy: #57534e;
+  --site-line: #e7d9cc;
+  --site-input: #ffffff;
+  min-height: 100vh;
+  background: var(--site-bg);
+  color: var(--site-heading);
+  transition: background-color 250ms ease, color 250ms ease;
+}
+
+.theme-dark {
+  --site-bg: #211913;
+  --site-surface: #2c2119;
+  --site-card: #34271e;
+  --site-heading: #fff5ea;
+  --site-copy: #d2c1b1;
+  --site-line: #5b4534;
+  --site-input: #241b15;
+}
+
+.theme-section { background: var(--site-surface); transition: background-color 250ms ease; }
+.theme-review { background: var(--site-bg); }
+.theme-header { border-color: var(--site-line); background: color-mix(in srgb, var(--site-bg) 92%, transparent); }
+.theme-toggle { border-color: var(--site-line); background: var(--site-card); color: #b88d68; }
+.theme-review-card { border-color: var(--site-line); background: var(--site-card); }
+.theme-heading { color: var(--site-heading); }
+.theme-copy, .theme-label { color: var(--site-copy); }
+.theme-input { border-color: var(--site-line); background: var(--site-input); color: var(--site-heading); }
+.social-icon {
+  display: inline-flex;
+  width: 3rem;
+  height: 3rem;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--site-line);
+  border-radius: 9999px;
+  background: var(--site-card);
+  color: #9b6844;
+  box-shadow: 0 1px 2px rgb(49 31 19 / 8%);
+  transition: transform 180ms ease, color 180ms ease, background-color 180ms ease;
+}
+.social-icon:hover { transform: translateY(-3px); color: #c18b5e; background: #f4e5d7; }
+.theme-dark .social-icon:hover { background: #493628; }
+.review-stars label:hover .review-star,
+.review-stars label:hover ~ label .review-star,
+.review-stars label:has(input:checked) .review-star,
+.review-stars label:has(input:checked) ~ label .review-star { color: #d99a32; }
+.review-stars label:focus-within .review-star { outline: 2px solid #b88d68; outline-offset: 3px; border-radius: 2px; }
+
+.theme-dark main > section { background: var(--site-surface) !important; }
+.theme-dark main > section:nth-of-type(even) { background: var(--site-bg) !important; }
+.theme-dark main h1,
+.theme-dark main h2,
+.theme-dark main h3,
+.theme-dark main p,
+.theme-dark main label,
+.theme-dark main legend { color: var(--site-copy); }
+.theme-dark main h1,
+.theme-dark main h2,
+.theme-dark main h3 { color: var(--site-heading); }
+.theme-dark main [class*="bg-white"],
+.theme-dark main [class*="bg-[#fffaf7]"] { background-color: var(--site-card) !important; }
+.theme-dark main [class*="bg-[#f9f5f1]"],
+.theme-dark main [class*="bg-[#f3ece6]"] { background-color: var(--site-bg) !important; }
+.theme-dark main [class*="border-stone"],
+.theme-dark main [class*="border-[#e"] { border-color: var(--site-line) !important; }
+
 @layer utilities {
   .text-balance {
     text-wrap: balance;
@@ -80,5 +151,75 @@ body {
   }
   body {
     @apply bg-background text-foreground;
+  }
+}
+
+
+.guestbook-section {
+  width: min(100%, 760px);
+  margin: 2.5rem auto;
+  padding: clamp(1.25rem, 4vw, 2.5rem);
+  color: #fff;
+  border: 1px solid rgba(255,255,255,.4);
+  border-radius: 22px;
+  box-shadow: 0 12px 35px rgba(33, 16, 34, .2);
+  backdrop-filter: blur(8px);
+}
+.guestbook-section h2 {
+  color: #ffe5b5;
+  text-align: center;
+  font-family: "Playfair Display", serif;
+  font-size: clamp(1.7rem, 5vw, 2.4rem);
+}
+.guestbook-intro { max-width: 580px; margin: 0 auto 1.25rem; text-align: center; line-height: 1.7; }
+.guestbook-form { display: grid; gap: .65rem; max-width: 560px; margin: 1.5rem auto 2rem; }
+.guestbook-form label { margin-top: .35rem; font-weight: 600; }
+.guestbook-form input, .guestbook-form textarea {
+  width: 100%; min-height: 48px; padding: .75rem .9rem; border: 1px solid #ead8dc;
+  border-radius: 10px; background: #fff; color: #34242a; font: inherit;
+}
+.guestbook-form textarea { min-height: 120px; resize: vertical; }
+.guestbook-form input:focus, .guestbook-form textarea:focus { outline: 3px solid rgba(255, 224, 102, .55); }
+.guestbook-form-footer { display: flex; align-items: center; justify-content: space-between; gap: .75rem; flex-wrap: wrap; }
+.guestbook-form-footer .venue-btn { margin: .5rem 0; border: 0; cursor: pointer; font: inherit; }
+.guestbook-form-footer .venue-btn:disabled { opacity: .65; cursor: wait; }
+.guestbook-status { min-height: 1.4em; font-size: .92rem; }
+.guestbook-messages { display: grid; gap: .85rem; }
+.guestbook-message { padding: 1rem 1.1rem; border-radius: 14px; background: rgba(255,255,255,.14); overflow-wrap: anywhere; }
+.guestbook-message h3 { margin-bottom: .4rem; color: #ffe5b5; font-size: 1.05rem; }
+.guestbook-message p { line-height: 1.6; white-space: pre-wrap; }
+.guestbook-message time { display: block; margin-top: .65rem; font-size: .82rem; opacity: .8; }
+.guestbook-empty { padding: 1rem; text-align: center; opacity: .9; }
+@media (max-width: 520px) {
+  .guestbook-form-footer { align-items: stretch; flex-direction: column; }
+  .guestbook-form-footer .venue-btn { width: 100%; }
+}
+
+/* ------------------------------------------------------------------
+   Not guestbook-related: timeline rules from your original CSS.
+   Kept as-is; move these to the stylesheet of your timeline component.
+------------------------------------------------------------------- */
+
+/* Mobile: stack vertically if needed */
+@media (max-width: 768px) {
+  .timeline-progress {
+    height: auto;
+    flex-direction: column;
+    padding: 1.5rem;
+    border-radius: 20px;
+  }
+  .steps {
+    flex-direction: column;
+    gap: 1.5rem;
+  }
+  .step {
+    flex: none;
+  }
+  .progress-bar {
+    height: 6px;
+    width: 100% !important; /* full for mobile */
+    top: auto;
+    bottom: 0;
+    border-radius: 0 0 20px 20px;
   }
 }

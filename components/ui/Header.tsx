@@ -3,16 +3,16 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import { Moon, Sun } from "lucide-react";
 
 const navItems = [
   { label: "Home", href: "#home" },
   { label: "Services", href: "#services" },
-  { label: "Gallery", href: "#gallery" },
   { label: "Testimonials", href: "#testimonials" },
   { label: "Contact", href: "#contact" },
 ];
 
-export function Header() {
+export function Header({ theme, onToggleTheme }: { theme: "light" | "dark"; onToggleTheme: () => void }) {
   const [isScrolled, setIsScrolled] = useState(false);
 
   useEffect(() => {
@@ -28,7 +28,7 @@ export function Header() {
     <header
       className={`fixed z-50 w-full transition-all duration-300 ${
         isScrolled
-          ? "border-b border-[#e6d8cb] bg-[#f7efe8]/90 backdrop-blur-md shadow-sm"
+          ? "theme-header border-b backdrop-blur-md shadow-sm"
           : "bg-transparent"
       }`}
     >
@@ -44,7 +44,7 @@ export function Header() {
                 className="rounded-full object-cover"
               />
             </div>
-            <div className={`text-lg font-black tracking-tight ${isScrolled ? "text-stone-900" : "text-stone-900"}`}>
+            <div className="theme-heading text-lg font-black tracking-tight">
               Samiksha Mehandi Arts
             </div>
           </Link>
@@ -54,9 +54,7 @@ export function Header() {
               <li key={item.label}>
                 <Link
                   href={item.href}
-                  className={`text-sm font-medium transition-colors hover:text-[#7c4d2c] ${
-                    isScrolled ? "text-stone-700" : "text-stone-700"
-                  }`}
+                  className="theme-copy text-sm font-medium transition-colors hover:text-[#7c4d2c]"
                 >
                   {item.label}
                 </Link>
@@ -64,11 +62,22 @@ export function Header() {
             ))}
           </ul>
 
-          <Link href="#contact" className="hidden md:inline-flex">
-            <button className="rounded-full bg-[#7c4d2c] px-4 py-2 text-sm font-semibold text-white shadow-lg shadow-[#7c4d2c]/20 transition hover:bg-[#633d25]">
-              Book Now
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={onToggleTheme}
+              aria-label={`Switch to ${theme === "light" ? "dark" : "light"} theme`}
+              title={`Switch to ${theme === "light" ? "dark" : "light"} theme`}
+              className="theme-toggle inline-flex h-10 w-10 items-center justify-center rounded-full border transition"
+            >
+              {theme === "light" ? <Moon className="h-5 w-5" /> : <Sun className="h-5 w-5" />}
             </button>
-          </Link>
+            <Link href="#contact" className="hidden md:inline-flex">
+              <button className="rounded-full bg-[#7c4d2c] px-4 py-2 text-sm font-semibold text-white shadow-lg shadow-[#7c4d2c]/20 transition hover:bg-[#633d25]">
+                Book Now
+              </button>
+            </Link>
+          </div>
         </nav>
       </div>
     </header>
